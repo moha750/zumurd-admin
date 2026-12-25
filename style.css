@@ -24,6 +24,8 @@ main{padding-top:22px;display:grid;gap:14px;align-content:start}
 .nums strong{display:block;font-size:30px;font-weight:800;line-height:1.25}
 .head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 -4px;min-height:32px}
 .link{color:var(--price);font-weight:600;min-height:44px;margin-block:-6px}
+.cities{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cities li{background:#fff;border-radius:14px;padding:9px 16px;display:flex;align-items:baseline;gap:10px}.cities strong{font-size:18px;font-weight:700}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
 .card{background:#fff;border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px;width:100%;min-height:78px}
 .card>.txt{flex:1}

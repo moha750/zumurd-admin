@@ -70,11 +70,12 @@ const cache = {}; // آخر ما وصل لكل قسم، فيظهر فورًا ث
 let route = { tab: 'home', kind: '', id: '' };
 const TABS = {
   home: {
-    icon: 'house', title: 'الرئيسية', load: () => call('admin_home'),
+    icon: 'house', title: 'الرئيسية', load: async () => { const [h, waiting] = await Promise.all([call('admin_home'), call('admin_waiting')]); return { ...h, waiting }; },
     draw: (h) => `<img class="logo top" src="img/logo.svg" alt="زمرد"><section class="hero"><h1>أهلًا بك</h1><p>${h.reports.length ? num(h.reports.length, 'بلاغ واحد ينتظرك', 'بلاغان ينتظرانك', 'بلاغات تنتظرك', 'بلاغًا ينتظرك') : 'لا شيء ينتظرك الآن'}</p></section>
 ${h.reports.length ? list(h.reports, report, '', 'fit') : ''}
 <section class="nums"><button data-go="accounts" data-filter="rider"><strong>${ar(h.riders)}</strong><small>الرائدات</small></button><button data-go="accounts" data-filter="client"><strong>${ar(h.clients)}</strong><small>العميلات</small></button><button data-go="bookings"><strong>${ar(h.coming)}</strong><small>حجوزات قادمة</small></button></section>
 ${head('انضممن هذا الأسبوع')}${list(h.joined, (a) => person(a, true), 'لم تنضم رائدة هذا الأسبوع', 'fit')}
+${h.waiting.length ? `${head('ينتظرن رائدة في مدينتهن')}<ul class="cities">${h.waiting.map((w) => `<li>${w.city}<strong>${ar(w.count)}</strong></li>`).join('')}</ul>` : ''}
 ${head('مواعيد اليوم')}${list(h.today, booking, 'لا مواعيد اليوم', 'fit')}
 ${h.closed ? head('بلاغات أُغلقت', `<button class="link" data-closed aria-expanded="${!!state.closed}">${state.closed ? 'إخفاء' : `عرض ${ar(h.closed)}`}</button>`) + (state.closed ? paged(state.closed, report, '') : '') : ''}
 <button class="out" data-out>تسجيل الخروج</button>`,
