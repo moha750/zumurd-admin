@@ -113,7 +113,7 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
   p: {
     load: async (id) => {
       const r = await call('admin_report', { report: id });
-      const paths = r?.messages.filter((m) => m.image).map((m) => m.image) ?? [];
+      const paths = r?.messages.flatMap((m) => [m.image, m.audio].filter(Boolean)) ?? [];
       if (paths.length) { // روابط مؤقتة لما أُبلغ عنه وحده
         const { data } = await db.storage.from('chat').createSignedUrls(paths, 600);
         r.links = Object.fromEntries((data ?? []).filter((x) => x.signedUrl).map((x) => [x.path, esc(x.signedUrl)]));
@@ -123,7 +123,7 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
     draw: (r) => {
       const t = r.target ?? GONE, by = r.reporter ?? GONE;
       return [`<div><h3>${REASON[r.reason]}</h3><p class="sub">من ${by.name}، ${ago(r.created_at)}</p></div>${head('البلاغ على')}${person(r.target)}
-${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}</p>`).join('')}</div>
+${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>
 ${r.closed_at ? `<p class="note">أُغلق البلاغ ${ago(r.closed_at)}: ${r.outcome === 'suspended' ? 'أُوقف الحساب' : 'بلا إيقاف'}.</p>` : `<label class="box check"><input type="checkbox" id="serious" ${r.reason === 'fraud' ? 'checked' : ''}><span><strong>بلاغ جسيم</strong><br><small>تحرّش أو احتيال أو ضرر. يُحفظ ٣ سنوات بدل سنة.</small></span></label>`}
 <p class="sub">يُسجَّل كل فتح لبلاغ، ولا تعرف ${t.name} من أبلغ عنها.</p>`,
       r.closed_at ? '' : `${r.target && !r.target.suspended ? `<button class="btn g" data-suspend>أوقف حساب ${t.name}</button>` : ''}<button class="btn" data-close>أغلق البلاغ بلا إيقاف</button>`];
