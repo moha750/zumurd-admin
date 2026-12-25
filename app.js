@@ -28,6 +28,8 @@ const ago = (t) => {
   return d < 2 ? 'أمس' : `قبل ${num(d, 'يوم', 'يومين', 'أيام', 'يومًا')}`;
 };
 const REASON = { abuse: 'محتوى مسيء', fraud: 'احتيال أو طلب مال', off_app: 'طلب التواصل خارج زمرد', other: 'سبب آخر' };
+const OUTCOME = { suspended: 'أُوقف الحساب', removed: 'حُذف المحتوى' };
+const CONTENT = { profile: ['ملفها', 'احذف النبذة والصورة'], photo: ['صورة من أعمالها', 'احذف الصورة'], review: ['تقييم كتبته', 'احذف التقييم'] };
 const STATUS = { sent: ['بانتظار الرد', 'w'], accepted: ['مقبول', 'p'], on_way: ['في الطريق', 'p'], arrived: ['وصلت', 'p'],
   completed: ['مكتمل', ''], declined: ['اعتذرت', ''], expired: ['انتهت مهلته', ''], cancelled: ['ملغى', ''] };
 const ERRORS = { not_active: 'الحساب موقوف من قبل', not_suspended: 'الحساب مفعّل من قبل', is_admin: 'لا يُوقف حساب المدير', not_found: 'لم يعد موجودًا' };
@@ -39,6 +41,7 @@ async function call(name, args) {
   return clean(data);
 }
 const publicUrl = (bucket, path) => `${url}/storage/v1/object/public/${bucket}/${path}`;
+const split = (s) => [s.slice(0, s.indexOf('/')), s.slice(s.indexOf('/') + 1)];
 
 // ===== القطع =====
 const GONE = { name: 'حساب محذوف', gone: true };
@@ -55,7 +58,7 @@ const person = (a, plain) => !a ? `<div class="card">${face(GONE)}<span class="t
 const status = (b) => b.status === 'sent' && b.quoted ? ['بانتظار العميلة', 'w'] : STATUS[b.status] ?? [b.status, ''];
 const booking = (b) => card(`b/${b.id}`, b.rider ?? GONE, b.services ?? 'حجز', `${(b.rider ?? GONE).name} مع ${(b.client ?? GONE).name}<br>${when(b.starts_at)}`, tag(...status(b)));
 const report = (r) => card(`p/${r.id}`, r.target ?? GONE, REASON[r.reason], `على ${(r.target ?? GONE).name}، ${ago(r.created_at)}`,
-  r.closed_at ? tag(r.outcome === 'suspended' ? 'أُوقف الحساب' : 'بلا إيقاف') : '', r.closed_at ? '' : 'hot');
+  r.closed_at ? tag(OUTCOME[r.outcome] ?? 'بلا إيقاف') : '', r.closed_at ? '' : 'hot');
 const list = (items, draw, empty, fit = '') => `<div class="list ${fit}">${items.length ? items.map((x) => draw(x)).join('') : `<p class="empty">${empty}</p>`}</div>`;
 const head = (t, x = '') => `<div class="head"><h2>${t}</h2>${x}</div>`;
 const chips = (options, current, name) => `<div class="chips">${options.map(([v, t]) => `<button data-${name}="${v}" aria-pressed="${v === current}">${t}</button>`).join('')}</div>`;
@@ -123,10 +126,10 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
     draw: (r) => {
       const t = r.target ?? GONE, by = r.reporter ?? GONE;
       return [`<div><h3>${REASON[r.reason]}</h3><p class="sub">من ${by.name}، ${ago(r.created_at)}</p></div>${head('البلاغ على')}${person(r.target)}
-${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>
-${r.closed_at ? `<p class="note">أُغلق البلاغ ${ago(r.closed_at)}: ${r.outcome === 'suspended' ? 'أُوقف الحساب' : 'بلا إيقاف'}.</p>` : `<label class="box check"><input type="checkbox" id="serious" ${r.reason === 'fraud' ? 'checked' : ''}><span><strong>بلاغ جسيم</strong><br><small>تحرّش أو احتيال أو ضرر. يُحفظ ٣ سنوات بدل سنة.</small></span></label>`}
+${r.content ? `${head(CONTENT[r.content.kind][0])}<div class="chat"><p class="t">${r.content.name ? `<small>${r.content.name}</small>` : ''}${r.content.rating ? `<small>${ar(r.content.rating)} من ٥</small>` : ''}${r.content.text ?? ''}${r.content.image ? `<img src="${publicUrl(...split(r.content.image))}" alt="الصورة المبلّغ عنها">` : ''}</p></div>` : `${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>`}
+${r.closed_at ? `<p class="note">أُغلق البلاغ ${ago(r.closed_at)}: ${OUTCOME[r.outcome] ?? 'بلا إيقاف'}.</p>` : `<label class="box check"><input type="checkbox" id="serious" ${r.reason === 'fraud' ? 'checked' : ''}><span><strong>بلاغ جسيم</strong><br><small>تحرّش أو احتيال أو ضرر. يُحفظ ٣ سنوات بدل سنة.</small></span></label>`}
 <p class="sub">يُسجَّل كل فتح لبلاغ، ولا تعرف ${t.name} من أبلغ عنها.</p>`,
-      r.closed_at ? '' : `${r.target && !r.target.suspended ? `<button class="btn g" data-suspend>أوقف حساب ${t.name}</button>` : ''}<button class="btn" data-close>أغلق البلاغ بلا إيقاف</button>`];
+      r.closed_at ? '' : `${r.target && !r.target.suspended ? `<button class="btn g" data-suspend>أوقف حساب ${t.name}</button>` : ''}${r.content ? `<button class="btn" data-remove>${CONTENT[r.content.kind][1]}</button>` : ''}<button class="btn" data-close>أغلق البلاغ بلا إيقاف</button>`];
     },
   },
 };
@@ -220,6 +223,10 @@ async function suspend(button) {
   ask(`إيقاف حساب ${a.name}`, `<p>${a.rider ? 'يختفي ملفها، ولا' : 'لا'} تستطيع الحجز ولا المراسلة${cancels}. ويمكنك إعادة تفعيل حسابها متى شئت.</p><h2>السبب</h2><div class="opts">${Object.entries(REASON).map(([k, t]) => `<label><input type="radio" name="why" value="${k}" ${from?.reason === k ? 'checked' : ''}>${t}</label>`).join('')}</div><p class="note">يصلها السبب، وأن لها الاعتراض خلال ١٥ يومًا.</p>`,
     'أوقف الحساب', !!from, (b, form) => act(b, 'admin_suspend', { account: a.id, reason: form.why.value, report: from?.id ?? null, serious }, `أُوقف حساب ${a.name}`));
 }
+const remove = () => {
+  const [args, label] = [{ report: detail.id, serious: !!$('serious')?.checked }, CONTENT[detail.content.kind][1]];
+  ask(label, '<p>يختفي من التطبيق عند الجميع ولا يعود، ويُغلق البلاغ. ويبقى الحساب يعمل كما هو.</p>', 'احذف', true, (b) => act(b, 'admin_remove_content', args, 'حُذف المحتوى'));
+};
 const badge = (give) => ask(give ? `توثيق ${detail.name}` : `سحب شارة ${detail.name}`,
   `<p>${give ? 'تظهر شارة «رائدة موثّقة» في ملفها، ويصلها إشعار. امنحها بعد أن تتحقق من هويتها بنفسك.' : 'تختفي الشارة من ملفها، ويبقى حسابها يعمل كما هو.'}</p>`,
   give ? 'امنح الشارة' : 'اسحب الشارة', true, (b) => act(b, 'admin_verify', { account: detail.id, verified: give }, give ? `${detail.name} موثّقة الآن` : 'سُحبت الشارة'));
@@ -248,6 +255,7 @@ document.addEventListener('click', async (e) => {
   else if ('suspend' in d) suspend(b);
   else if ('badge' in d) badge(d.badge === 'yes');
   else if ('restore' in d) { if (await act(b, 'admin_restore', { account: detail.id }, `عاد حساب ${detail.name}`)) refresh(); }
+  else if ('remove' in d) remove();
   else if ('close' in d) { if (await act(b, 'admin_close_report', { report: detail.id, serious: !!$('serious')?.checked }, 'أُغلق البلاغ')) refresh(); }
   else if ('google' in d) {
     b.disabled = true;
