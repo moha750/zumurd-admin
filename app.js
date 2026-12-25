@@ -1,7 +1,8 @@
 import { ICONS } from './icons.js';
 
 const { url, key } = window.ZUMURD;
-const db = window.supabase.createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true } });
+// الدخول محفوظ في التبويب وحده: عنوان github.io تشترك فيه كل صفحات الحساب، فلا يُترك في localStorage
+const db = window.supabase.createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true, storage: window.sessionStorage } });
 const $ = (id) => document.getElementById(id);
 
 // ===== النص =====
