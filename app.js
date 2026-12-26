@@ -29,10 +29,11 @@ const ago = (t) => {
 };
 const REASON = { abuse: 'محتوى مسيء', fraud: 'احتيال أو طلب مال', off_app: 'طلب التواصل خارج زمرد', other: 'سبب آخر' };
 const OUTCOME = { suspended: 'أُوقف الحساب', removed: 'حُذف المحتوى' };
-const CONTENT = { profile: ['ملفها', 'احذف النبذة والصورة'], photo: ['صورة من أعمالها', 'احذف الصورة'], review: ['تقييم كتبته', 'احذف التقييم'] };
+const CONTENT = { profile: ['ملفها', 'احذف النبذة والصورة'], photo: ['صورة من أعمالها', 'احذف الصورة'], review: ['تقييم كتبته', 'احذف التقييم'], door: ['صورة باب موعدها', 'احذف الصورة'] };
 const STATUS = { sent: ['بانتظار الرد', 'w'], accepted: ['مقبول', 'p'], on_way: ['في الطريق', 'p'], arrived: ['وصلت', 'p'],
   completed: ['مكتمل', ''], declined: ['اعتذرت', ''], expired: ['انتهت مهلته', ''], cancelled: ['ملغى', ''] };
-const ERRORS = { not_active: 'الحساب موقوف من قبل', not_suspended: 'الحساب مفعّل من قبل', is_admin: 'لا يُوقف حساب المدير', not_found: 'لم يعد موجودًا' };
+const ERRORS = { not_active: 'الحساب موقوف من قبل', not_suspended: 'الحساب مفعّل من قبل', is_admin: 'لا يُوقف حساب المدير', not_found: 'لم يعد موجودًا',
+  sending_locked: 'الإرسال مقفل', nobody: 'لا أحد يصله هذا الإشعار', bad_text: 'اكتب النص أولًا' };
 
 // ===== الخادم =====
 async function call(name, args) {
@@ -61,7 +62,7 @@ const report = (r) => card(`p/${r.id}`, r.target ?? GONE, REASON[r.reason], `ع�
   r.closed_at ? tag(OUTCOME[r.outcome] ?? 'بلا إيقاف') : '', r.closed_at ? '' : 'hot');
 const list = (items, draw, empty, fit = '') => `<div class="list ${fit}">${items.length ? items.map((x) => draw(x)).join('') : `<p class="empty">${empty}</p>`}</div>`;
 const head = (t, x = '') => `<div class="head"><h2>${t}</h2>${x}</div>`;
-const chips = (options, current, name) => `<div class="chips">${options.map(([v, t]) => `<button data-${name}="${v}" aria-pressed="${v === current}">${t}</button>`).join('')}</div>`;
+const chips = (options, current, name, cls = 'chips') => `<div class="${cls}">${options.map(([v, t]) => `<button data-${name}="${v}" aria-pressed="${v === current}">${icon('check')}${t}</button>`).join('')}</div>`;
 const row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
 const WAIT = '<div class="wait" role="status" aria-label="جارٍ التحميل"><i></i></div>';
 const FAIL = '<p class="empty">تعذّر الاتصال. <button class="link" data-retry>أعد المحاولة</button></p>';
@@ -69,6 +70,7 @@ const PAGE = 40;
 
 // ===== الأقسام =====
 const state = { filter: 'all', past: false, q: '', closed: null };
+const note = { kind: 'offer', to: 'all', city: '', account: null, title: '', body: '', message: '', id: null }; // مسودة الإشعار، تبقى بين الأقسام
 const cache = {}; // آخر ما وصل لكل قسم، فيظهر فورًا ثم يتحدّث
 let route = { tab: 'home', kind: '', id: '' };
 const TABS = {
@@ -92,6 +94,34 @@ ${h.closed ? head('بلاغات أُغلقت', `<button class="link" data-closed
     icon: 'calendar-blank', title: 'الحجوزات', load: (skip = 0) => call('admin_bookings', { past: state.past, skip }),
     draw: (rows) => `<h1>الحجوزات</h1>${chips([['no', 'القادمة'], ['yes', 'السابقة']], state.past ? 'yes' : 'no', 'past')}${paged(rows, booking, 'لا حجوزات هنا')}`,
   },
+  notices: {
+    icon: 'bell', title: 'الإشعارات', load: () => call('admin_notices', { kind: note.kind, audience: note.to === 'one' ? 'all' : note.to, city: Number(note.city) || null }),
+    draw: (n) => {
+      const one = note.to === 'one';
+      return `<h1>الإشعارات</h1><div class="form">${chips([['offer', 'عرض أو جديد'], ['service', 'إشعار خدمة']], note.kind, 'kind', 'seg')}
+${head('من يصله؟')}${chips([['all', 'الجميع'], ['client', 'العميلات'], ['rider', 'الرائدات'], ...(note.kind === 'service' ? [['one', 'حساب معيّن']] : [])], note.to, 'to')}
+${one ? `<div id="who">${chosen()}</div>` : `<label class="field pick">المدينة<select id="city"><option value="">كل المدن</option>${n.cities.map((c) => `<option value="${c.id}" ${String(c.id) === note.city ? 'selected' : ''}>${c.name}</option>`).join('')}</select>${icon('caret-down')}</label>`}
+${one ? `${head('الرسالة')}<label class="field"><small>تقرؤها داخل التطبيق وحده</small><textarea data-note="message" maxlength="500" rows="3">${esc(note.message)}</textarea></label>`
+    : `${head('الإشعار')}<label class="field"><small>العنوان</small><input data-note="title" maxlength="60" autocomplete="off" value="${esc(note.title)}"></label><label class="field"><small>النص</small><textarea data-note="body" maxlength="180" rows="2">${esc(note.body)}</textarea></label>`}
+${head('هكذا يظهر على الجوال')}<div id="phone">${phone()}</div>
+<div id="people">${people(n)}</div></div>`;
+    },
+  },
+};
+const chosen = () => note.account ? `<div class="card">${face(note.account)}<span class="txt"><strong>${note.account.name}</strong><small>${about(note.account)}</small></span><button class="link" data-other>تغيير</button></div>`
+  : `<label class="search">${icon('magnifying-glass')}<input id="find" type="search" autocomplete="off" placeholder="ابحث باسمها أو مدينتها" aria-label="ابحث باسمها أو مدينتها"></label><div id="found"></div>`;
+const phone = () => {
+  const [title, body] = note.to === 'one' ? ['لديكِ رسالة من زمرد', 'افتحي التطبيق لقراءتها.'] : [esc(note.title.trim()) || 'العنوان', esc(note.body.trim()) || 'النص'];
+  return `<div class="wall"><div class="push"><img src="img/icon-180.png" alt=""><div><strong>${title}</strong><p>${body}</p><small>زمرد</small></div><time>الآن</time></div></div>`;
+};
+const WHO = { all: ['حساب واحد', 'حسابين', 'حسابات', 'حسابًا', 'حساب'], client: ['عميلة واحدة', 'عميلتين', 'عميلات', 'عميلة', 'عميلة'], rider: ['رائدة واحدة', 'رائدتين', 'رائدات', 'رائدة', 'رائدة'] };
+const place = (n) => note.city ? `في ${n.cities.find((c) => String(c.id) === note.city).name}` : 'في كل المدن';
+const written = () => note.to === 'one' ? note.account && note.message.trim() : note.title.trim() && note.body.trim();
+const people = (n) => {
+  const one = note.to === 'one', k = n.people, many = WHO[one ? 'all' : note.to];
+  return `${one ? '<p class="sub">لأمر يخص حسابها أو الخدمة، بلا عروض.</p>' : `<div class="count"><strong>${n.stale ? '…' : ar(k)}</strong><span>${k >= 3 && k % 100 >= 3 && k % 100 <= 10 ? many[2] : k > 10 ? many[3] : many[4]} ${place(n)}<small>${note.kind === 'offer' ? 'وافقن على العروض، ومن أوقفتها لا يصلها' : 'لأمر يخص الخدمة، بلا عروض ولا مميزات جديدة'}</small></span></div>`}
+${n.open || n.stale ? '' : `<p class="note">${note.kind === 'offer' ? 'إرسال العروض مقفل حتى تُحسم طريقة الموافقة عليها.' : 'إشعارات الخدمة مقفلة حتى تكتمل مراجعتها.'}</p>`}
+<button class="btn g" data-review ${n.open && !n.stale && written() && (one || k) ? '' : 'disabled'}>راجع قبل الإرسال</button>`;
 };
 const paged = (rows, draw, empty) => list(rows, draw, empty) + (rows.length && rows.length % PAGE === 0 && !rows.end ? '<button class="link more" data-more>عرض المزيد</button>' : '');
 
@@ -121,12 +151,16 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
         const { data } = await db.storage.from('chat').createSignedUrls(paths, 600);
         r.links = Object.fromEntries((data ?? []).filter((x) => x.signedUrl).map((x) => [x.path, esc(x.signedUrl)]));
       }
+      if (r?.content?.kind === 'door') { // خزانتها خاصة
+        const { data } = await db.storage.from('doors').createSignedUrl(r.content.image.slice(6), 600);
+        r.door = data && esc(data.signedUrl);
+      }
       return r;
     },
     draw: (r) => {
       const t = r.target ?? GONE, by = r.reporter ?? GONE;
       return [`<div><h3>${REASON[r.reason]}</h3><p class="sub">من ${by.name}، ${ago(r.created_at)}</p></div>${head('البلاغ على')}${person(r.target)}
-${r.content ? `${head(CONTENT[r.content.kind][0])}<div class="chat"><p class="t">${r.content.name ? `<small>${r.content.name}</small>` : ''}${r.content.rating ? `<small>${ar(r.content.rating)} من ٥</small>` : ''}${r.content.text ?? ''}${r.content.image ? `<img src="${publicUrl(...split(r.content.image))}" alt="الصورة المبلّغ عنها">` : ''}</p></div>` : `${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>`}
+${r.content ? `${head(CONTENT[r.content.kind][0])}<div class="chat"><p class="t">${r.content.name ? `<small>${r.content.name}</small>` : ''}${r.content.rating ? `<small>${ar(r.content.rating)} من ٥</small>` : ''}${r.content.text ?? ''}${!r.content.image ? '' : r.content.kind === 'door' && !r.door ? 'صورة حُذفت' : `<img src="${r.door ?? publicUrl(...split(r.content.image))}" alt="الصورة المبلّغ عنها">`}</p></div>` : `${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>`}
 ${r.closed_at ? `<p class="note">أُغلق البلاغ ${ago(r.closed_at)}: ${OUTCOME[r.outcome] ?? 'بلا إيقاف'}.</p>` : `<label class="box check"><input type="checkbox" id="serious" ${r.reason === 'fraud' ? 'checked' : ''}><span><strong>بلاغ جسيم</strong><br><small>تحرّش أو احتيال أو ضرر. يُحفظ ٣ سنوات بدل سنة.</small></span></label>`}
 <p class="sub">يُسجَّل كل فتح لبلاغ، ولا تعرف ${t.name} من أبلغ عنها.</p>`,
       r.closed_at ? '' : `${r.target && !r.target.suspended ? `<button class="btn g" data-suspend>أوقف حساب ${t.name}</button>` : ''}${r.content ? `<button class="btn" data-remove>${CONTENT[r.content.kind][1]}</button>` : ''}<button class="btn" data-close>أغلق البلاغ بلا إيقاف</button>`];
@@ -161,6 +195,7 @@ async function loadMain() {
     if (mine !== turn) return;
     cache[tab] = data;
     if (tab === 'accounts' && $('rows')) { frame(); $('rows').innerHTML = TABS.accounts.rows(data); } // لا يُعاد رسم حقل البحث أثناء الكتابة
+    else if (tab === 'notices' && $('people')) $('people').innerHTML = people(data); // ولا حقول الإشعار
     else drawMain();
   } catch (e) {
     if (mine !== turn) return;
@@ -220,7 +255,7 @@ async function suspend(button) {
   let a = detail;
   if (from) { button.disabled = true; try { a = await call('admin_account', { account: from.target.id }); } catch { return toast('تعذّر الاتصال'); } finally { button.disabled = false; } }
   const cancels = a.coming ? `، و${num(a.coming, 'يُلغى موعدها القادم', 'يُلغى موعداها القادمان', 'مواعيد قادمة لها تُلغى', 'موعدًا قادمًا لها تُلغى')} مع تنبيه الطرف الآخر` : '';
-  ask(`إيقاف حساب ${a.name}`, `<p>${a.rider ? 'يختفي ملفها، ولا' : 'لا'} تستطيع الحجز ولا المراسلة${cancels}. ويمكنك إعادة تفعيل حسابها متى شئت.</p><h2>السبب</h2><div class="opts">${Object.entries(REASON).map(([k, t]) => `<label><input type="radio" name="why" value="${k}" ${from?.reason === k ? 'checked' : ''}>${t}</label>`).join('')}</div><p class="note">يصلها السبب، وأن لها الاعتراض خلال ١٥ يومًا.</p>`,
+  ask(`إيقاف حساب ${a.name}`, `<p>${a.rider ? 'يختفي ملفها، ولا' : 'لا'} تستطيع الحجز ولا المراسلة${cancels}. ويمكنك إعادة تفعيل حسابها متى شئت.</p><h2>السبب</h2><div class="opts">${Object.entries(REASON).map(([k, t]) => `<label><input type="radio" name="why" value="${k}" ${from?.reason === k ? 'checked' : ''}>${icon('check')}${t}</label>`).join('')}</div><p class="note">يصلها السبب، وأن لها الاعتراض خلال ١٥ يومًا.</p>`,
     'أوقف الحساب', !!from, (b, form) => act(b, 'admin_suspend', { account: a.id, reason: form.why.value, report: from?.id ?? null, serious }, `أُوقف حساب ${a.name}`));
 }
 const remove = () => {
@@ -230,6 +265,20 @@ const remove = () => {
 const badge = (give) => ask(give ? `توثيق ${detail.name}` : `سحب شارة ${detail.name}`,
   `<p>${give ? 'تظهر شارة «رائدة موثّقة» في ملفها، ويصلها إشعار. امنحها بعد أن تتحقق من هويتها بنفسك.' : 'تختفي الشارة من ملفها، ويبقى حسابها يعمل كما هو.'}</p>`,
   give ? 'امنح الشارة' : 'اسحب الشارة', true, (b) => act(b, 'admin_verify', { account: detail.id, verified: give }, give ? `${detail.name} موثّقة الآن` : 'سُحبت الشارة'));
+
+// من يصله تغيّر، فيُعاد العد
+const recount = (all) => { note.id = null; if (cache.notices) cache.notices.stale = true; if (all) drawMain(); else $('people').innerHTML = people(cache.notices); loadMain(); };
+function review() {
+  const n = cache.notices, one = note.to === 'one';
+  note.id ??= crypto.randomUUID(); // يبقى حتى يتغير النص، فلا يتكرر الإشعار إن انقطع الاتصال وأُعيد الإرسال
+  ask(one ? `إرسال إلى ${note.account.name}؟` : `إرسال إلى ${num(n.people, ...WHO[note.to])}؟`,
+    `<p>${one ? 'الآن.' : `${place(n)}، الآن.`} ولا يمكن سحبه بعد إرساله.</p>${phone()}${one ? `<p class="note">${esc(note.message.trim())}</p>` : ''}`, 'أرسل الآن', true, async (b) => {
+      const sent = await act(b, 'admin_send', { id: note.id, kind: note.kind, audience: note.to, city: one ? null : Number(note.city) || null, account: one ? note.account.id : null,
+        title: one ? null : note.title, body: one ? note.message : note.body }, 'أُرسل الإشعار');
+      if (sent) { Object.assign(note, { id: null, account: null, title: '', body: '', message: '' }); drawMain(); }
+      return sent;
+    });
+}
 
 // ===== الأحداث =====
 document.addEventListener('click', async (e) => {
@@ -243,6 +292,11 @@ document.addEventListener('click', async (e) => {
     if (route.tab === d.go && !route.kind) { drawMain(); loadMain(); scrollTo(0, 0); } else go(d.go);
   } else if (d.filter) { state.filter = d.filter; delete cache.accounts; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('rows').innerHTML = WAIT; loadMain(); }
   else if (d.past) { state.past = d.past === 'yes'; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); loadMain(); }
+  else if (d.kind) { note.kind = d.kind; if (note.kind === 'offer' && note.to === 'one') note.to = 'all'; recount(true); }
+  else if (d.to) { note.to = d.to; recount(true); }
+  else if ('other' in d) { note.account = note.id = null; drawMain(); $('find').focus(); }
+  else if (d.choose) { note.account = found.find((a) => a.id === d.choose); note.id = null; drawMain(); }
+  else if ('review' in d) review();
   else if ('closed' in d) { if (state.closed) state.closed = null; else try { state.closed = await call('admin_closed_reports'); } catch { return toast('تعذّر الاتصال'); } drawMain(); }
   else if ('more' in d) {
     b.disabled = true;
@@ -263,7 +317,17 @@ document.addEventListener('click', async (e) => {
     if (error) { b.disabled = false; toast('تعذّر الدخول. أعد المحاولة'); }
   } else if ('out' in d) { await db.auth.signOut({ scope: 'local' }); location.replace(location.pathname); }
 });
-let typing;
+let typing, found = [];
+async function find(q) {
+  try { const rows = q.trim() ? (await call('admin_accounts', { search: q })).slice(0, 5) : []; if ($('find')?.value !== q) return; found = rows; } catch { return toast('تعذّر الاتصال'); }
+  $('found').innerHTML = !q.trim() ? '' : list(found, (a) => `<button class="card" data-choose="${a.id}">${face(a)}<span class="txt"><strong>${a.name}</strong><small>${about(a)}</small></span></button>`, 'لا حساب بهذا الوصف');
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'city') { note.city = e.target.value; recount(); } });
+document.addEventListener('input', (e) => {
+  const { id, value, dataset } = e.target;
+  if (dataset.note) { note[dataset.note] = value; note.id = null; $('phone').innerHTML = phone(); $('people').innerHTML = people(cache.notices); }
+  if (id === 'find') { clearTimeout(typing); typing = setTimeout(find, 250, value); }
+});
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { state.q = e.target.value; clearTimeout(typing); typing = setTimeout(loadMain, 250); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && route.kind && !$('dlg').open) back(); });
 addEventListener('resize', () => { document.documentElement.style.overflow = route.kind && innerWidth < 900 ? 'hidden' : ''; });
