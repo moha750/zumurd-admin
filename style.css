@@ -20,7 +20,7 @@ main{padding-top:22px;display:grid;gap:14px;align-content:start}
 .hero{background:linear-gradient(to left,#fff 56%,rgba(255,255,255,0) 82%),url(img/silk-h.svg) left center/auto 230% no-repeat #fff;border-radius:22px;padding:26px 22px;min-height:168px;display:grid;align-content:center;gap:6px}
 .hero p{max-width:230px}
 .nums{background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);padding:16px 0}
-.nums button{padding:0 14px;min-height:60px}.nums button+button{border-inline-start:1px solid var(--line)}
+.nums>*{padding:0 14px;min-height:60px}.nums>*+*{border-inline-start:1px solid var(--line)}
 .nums strong{display:block;font-size:30px;font-weight:800;line-height:1.25}
 .head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 -4px;min-height:32px}
 .link{color:var(--price);font-weight:600;min-height:44px;margin-block:-6px}
@@ -43,7 +43,9 @@ main{padding-top:22px;display:grid;gap:14px;align-content:start}
 .chips button,.seg button{display:flex;align-items:center;justify-content:center;gap:5px}
 [aria-pressed=true]{background:var(--blush)!important;box-shadow:inset 0 0 0 1.5px var(--gold)!important}
 [aria-pressed] .i,.opts .i{width:15px;height:15px;fill:var(--gold);stroke:var(--gold);stroke-width:8;display:none}[aria-pressed=true] .i,.opts :checked+.i{display:block}
-.form{display:grid;gap:12px;max-width:560px}
+.form,.form>div{display:grid;gap:12px;align-content:start}.form{max-width:560px}
+@media(min-width:1100px){.form{max-width:none;grid-template-columns:minmax(0,1fr) 380px;gap:36px}.form>div:last-child{position:sticky;top:28px;align-self:start}.form>div:last-child .head{margin-top:0}}
+.form .chips{margin-inline:0;padding-inline:0;flex-wrap:wrap}.form .chips button{padding:0 10px}@media(max-width:380px){.form .chips{gap:4px}.form .chips button{padding:0 7px}}
 .field{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 14px;display:block}.field:focus-within{border-color:var(--gold)}
 .field small{display:block}.field input,.field textarea,.field select{border:0;outline:0;background:none;width:100%;font:inherit;font-size:16px;color:inherit;padding:0;display:block;resize:none;field-sizing:content}
 .pick{display:flex;align-items:center;position:relative;padding:0 14px}.pick select{flex:1;height:50px;appearance:none;field-sizing:fixed;font-weight:600;text-align:end;text-align-last:end;padding-inline-end:28px;cursor:pointer}.pick .i{position:absolute;inset-inline-end:14px;width:18px;height:18px;pointer-events:none}

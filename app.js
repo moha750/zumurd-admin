@@ -16,7 +16,7 @@ const num = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${ar(n)
 const icon = (n) => `<svg class="i" viewBox="0 0 256 256" aria-hidden="true">${ICONS[n]}</svg>`;
 
 const fmt = (o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { timeZone: 'Asia/Riyadh', ...o });
-const [dayFmt, timeFmt] = [fmt({ weekday: 'long', day: 'numeric', month: 'long' }), fmt({ hour: 'numeric', minute: '2-digit' })];
+const [dayFmt, dateFmt, timeFmt] = [fmt({ weekday: 'long', day: 'numeric', month: 'long' }), fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmt({ hour: 'numeric', minute: '2-digit' })];
 const dayNo = (t) => Math.floor((new Date(t).getTime() + 3 * 3600e3) / 864e5); // الرياض بلا توقيت صيفي
 const day = (t) => ({ 0: 'اليوم', 1: 'غدًا', '-1': 'أمس' })[dayNo(t) - dayNo(Date.now())] ?? dayFmt.format(new Date(t));
 const when = (t) => `${day(t)} ${timeFmt.format(new Date(t))}`;
@@ -71,7 +71,7 @@ const PAGE = 40;
 
 // ===== الأقسام =====
 const state = { filter: 'all', past: false, q: '', closed: null };
-const note = { kind: 'offer', to: 'all', city: '', account: null, title: '', body: '', message: '', id: null }; // مسودة الإشعار، تبقى بين الأقسام
+const note = { kind: 'offer', to: 'all', months: '3', city: '', account: null, title: '', body: '', message: '', id: null }; // مسودة الإشعار، تبقى بين الأقسام
 const cache = {}; // آخر ما وصل لكل قسم، فيظهر فورًا ثم يتحدّث
 let route = { tab: 'home', kind: '', id: '' };
 const TABS = {
@@ -96,16 +96,17 @@ ${h.closed ? head('بلاغات أُغلقت', `<button class="link" data-closed
     draw: (rows) => `<h1>الحجوزات</h1>${chips([['no', 'القادمة'], ['yes', 'السابقة']], state.past ? 'yes' : 'no', 'past')}${paged(rows, booking, 'لا حجوزات هنا')}`,
   },
   notices: {
-    icon: 'bell', title: 'الإشعارات', load: () => call('admin_notices', { kind: note.kind, audience: note.to === 'one' ? 'all' : note.to, city: Number(note.city) || null }),
+    icon: 'bell', title: 'الإشعارات', load: () => call('admin_notices', { kind: note.kind, audience: note.to === 'one' ? 'all' : note.to, city: Number(note.city) || null, ...away() }),
     draw: (n) => {
       const one = note.to === 'one';
-      return `<h1>الإشعارات</h1><div class="form">${chips([['offer', 'عرض أو جديد'], ['service', 'إشعار خدمة']], note.kind, 'kind', 'seg')}
-${head('من يصله؟')}${chips([['all', 'الجميع'], ['client', 'العميلات'], ['rider', 'الرائدات'], ...(note.kind === 'service' ? [['one', 'حساب معيّن']] : [])], note.to, 'to')}
+      return `<h1>الإشعارات</h1><div class="form"><div>${chips([['offer', 'عرض أو جديد'], ['service', 'إشعار خدمة']], note.kind, 'kind', 'seg')}
+${head('من يصله؟')}${chips([['all', 'الجميع'], ['client', 'العميلات'], ['rider', 'الرائدات'], note.kind === 'service' ? ['one', 'حساب معيّن'] : ['away', 'من انقطعت']], note.to, 'to')}
+${note.to === 'away' ? `<label class="field pick">لم تحجز منذ<select id="months">${[['1', 'شهر'], ['3', '٣ أشهر'], ['6', '٦ أشهر']].map(([v, t]) => `<option value="${v}" ${v === note.months ? 'selected' : ''}>${t}</option>`).join('')}</select>${icon('caret-down')}</label>` : ''}
 ${one ? `<div id="who">${chosen()}</div>` : `<label class="field pick">المدينة<select id="city"><option value="">كل المدن</option>${n.cities.map((c) => `<option value="${c.id}" ${String(c.id) === note.city ? 'selected' : ''}>${c.name}</option>`).join('')}</select>${icon('caret-down')}</label>`}
 ${one ? `${head('الرسالة')}<label class="field"><small>تقرؤها داخل التطبيق وحده</small><textarea data-note="message" maxlength="500" rows="3">${esc(note.message)}</textarea></label>`
     : `${head('الإشعار')}<label class="field"><small>العنوان</small><input data-note="title" maxlength="60" autocomplete="off" value="${esc(note.title)}"></label><label class="field"><small>النص</small><textarea data-note="body" maxlength="180" rows="2">${esc(note.body)}</textarea></label>`}
-${head('هكذا يظهر على الجوال')}<div id="phone">${phone()}</div>
-<div id="people">${people(n)}</div></div>`;
+</div><div>${head('هكذا يظهر على الجوال')}<div id="phone">${phone()}</div>
+<div id="people">${people(n)}</div></div></div>`;
     },
   },
 };
@@ -115,14 +116,26 @@ const phone = () => {
   const [title, body] = note.to === 'one' ? ['لديكِ رسالة من زمرد', 'افتحي التطبيق لقراءتها.'] : [esc(note.title.trim()) || 'العنوان', esc(note.body.trim()) || 'النص'];
   return `<div class="wall"><div class="push"><img src="img/icon-180.png" alt=""><div><strong>${title}</strong><p>${body}</p><small>زمرد</small></div><time>الآن</time></div></div>`;
 };
+const away = () => note.to === 'away' ? { months: Number(note.months) } : {}; // تُرسل المدة مع هذا الاختيار وحده
 const WHO = { all: ['حساب واحد', 'حسابين', 'حسابات', 'حسابًا', 'حساب'], client: ['عميلة واحدة', 'عميلتين', 'عميلات', 'عميلة', 'عميلة'], rider: ['رائدة واحدة', 'رائدتين', 'رائدات', 'رائدة', 'رائدة'] };
+WHO.away = WHO.client;
 const place = (n) => note.city ? `في ${n.cities.find((c) => String(c.id) === note.city).name}` : 'في كل المدن';
 const written = () => note.to === 'one' ? note.account && note.message.trim() : note.title.trim() && note.body.trim();
 const people = (n) => {
   const one = note.to === 'one', k = n.people, many = WHO[one ? 'all' : note.to];
-  return `${one ? '<p class="sub">لأمر يخص حسابها أو الخدمة، بلا عروض.</p>' : `<div class="count"><strong>${n.stale ? '…' : ar(k)}</strong><span>${k >= 3 && k % 100 >= 3 && k % 100 <= 10 ? many[2] : k > 10 ? many[3] : many[4]} ${place(n)}<small>${note.kind === 'offer' ? 'وافقن على العروض، ومن أوقفتها لا يصلها' : 'لأمر يخص الخدمة، بلا عروض ولا مميزات جديدة'}</small></span></div>`}
-${n.open || n.stale ? '' : `<p class="note">${note.kind === 'offer' ? 'إرسال العروض مقفل حتى تُحسم طريقة الموافقة عليها.' : 'إشعارات الخدمة مقفلة حتى تكتمل مراجعتها.'}</p>`}
+  const said = (v, t) => `<div><strong>${n.stale ? '…' : ar(v)}</strong><small>${t}</small></div>`;
+  return `${one ? '<p class="sub">لأمر يخص حسابها أو الخدمة، بلا عروض.</p>' : note.kind === 'offer' ? `<div class="nums">${said(k, 'وافقن')}${said(n.no, 'رفضن')}${said(n.silent, 'لم يُجبن بعد')}</div><p class="sub">يصل إلى من وافقن وحدهن، ${place(n)}.</p>` : `<div class="count"><strong>${n.stale ? '…' : ar(k)}</strong><span>${k >= 3 && k % 100 >= 3 && k % 100 <= 10 ? many[2] : k > 10 ? many[3] : many[4]} ${place(n)}<small>لأمر يخص الخدمة، بلا عروض ولا مميزات جديدة</small></span></div>`}
+${n.open || n.stale ? '' : `<p class="note">${note.kind === 'offer' ? 'يُفتح إرسال العروض حين يصل سؤال الموافقة في نسخة التطبيق القادمة.' : 'إشعارات الخدمة مقفلة حتى تكتمل مراجعتها.'}</p>`}
 <button class="btn g" data-review ${n.open && !n.stale && written() && (one || k) ? '' : 'disabled'}>راجع قبل الإرسال</button>`;
+};
+// من لا حالة لها لم تفتح النسخة التي تخبرنا بها
+const PHONE = { on: 'مسموحة', off: 'مغلقة', unasked: 'لم يُسأل جوالها' };
+// «رفضت» جوابها عن سؤال التطبيق، و«أوقفتها» من مفتاح «حسابي»
+const offers = (o) => {
+  if (!o) return 'لم تُجب بعد';
+  const n = o.times, on = dateFmt.format(new Date(o.at)).replaceAll(' ', '\u00a0'); // التاريخ لا ينقسم على سطرين
+  if (o.yes || o.off || n === 1) return `${o.yes ? 'وافقت' : o.off ? 'أوقفتها' : 'رفضت مرة'}، ${on}`;
+  return `رفضت ${n === 2 ? 'مرتين' : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? 'مرات' : 'مرة'}`}، آخرها\u00a0${on}`;
 };
 const paged = (rows, draw, empty) => list(rows, draw, empty) + (rows.length && rows.length % PAGE === 0 && !rows.end ? '<button class="link more" data-more>عرض المزيد</button>' : '');
 
@@ -132,7 +145,7 @@ const DETAILS = {
     load: (id) => call('admin_account', { account: id }),
     draw: (a) => [`<div class="who">${face(a, 'big')}<h3>${a.name}</h3><p class="sub">${[about(a), a.district].filter(Boolean).join('، ')}</p>${a.suspended ? tag('الحساب موقوف', 'w') : a.verified ? tag('رائدة موثّقة', 'p') : ''}</div>
 ${a.reason ? `<p class="note">سبب الإيقاف: ${REASON[a.reason]}</p>` : ''}
-<div class="box"><dl>${row(a.rider ? 'انضمت' : 'سجّلت', ago(a.joined_at))}${a.rider ? row('مواعيد مكتملة', ar(a.done)) + row('التقييم', a.rating ? ar(a.rating) : 'لم يظهر بعد') : ''}${row('بلاغات عليها', ar(a.reports))}</dl></div>
+<div class="box"><dl>${row(a.rider ? 'انضمت' : 'سجّلت', ago(a.joined_at))}${a.rider ? row('مواعيد مكتملة', ar(a.done)) + row('التقييم', a.rating ? ar(a.rating) : 'لم يظهر بعد') : ''}${row('العروض', offers(a.offers))}${row('إشعارات الجوال', PHONE[a.phone] ?? 'لا نعرف بعد')}${row('بلاغات عليها', ar(a.reports))}</dl></div>
 ${a.photos.length ? `${head('أعمالها')}<div class="works">${a.photos.map((p, i) => `<a href="${publicUrl('portfolio', p)}" target="_blank" rel="noreferrer"><img src="${publicUrl('portfolio', p)}" alt="عمل ${ar(i + 1)}" loading="lazy"></a>`).join('')}</div>` : ''}
 ${a.bookings.length ? head('حجوزاتها') + list(a.bookings, booking, '') : ''}`,
     (a.rider && !a.suspended ? `<button class="btn" data-badge="${a.verified ? '' : 'yes'}">${a.verified ? 'اسحب شارة «موثّقة»' : 'امنح شارة «موثّقة»'}</button>` : '')
@@ -274,7 +287,7 @@ function review() {
   note.id ??= crypto.randomUUID(); // يبقى حتى يتغير النص، فلا يتكرر الإشعار إن انقطع الاتصال وأُعيد الإرسال
   ask(one ? `إرسال إلى ${note.account.name}؟` : `إرسال إلى ${num(n.people, ...WHO[note.to])}؟`,
     `<p>${one ? 'الآن.' : `${place(n)}، الآن.`} ولا يمكن سحبه بعد إرساله.</p>${phone()}${one ? `<p class="note">${esc(note.message.trim())}</p>` : ''}`, 'أرسل الآن', true, async (b) => {
-      const sent = await act(b, 'admin_send', { id: note.id, kind: note.kind, audience: note.to, city: one ? null : Number(note.city) || null, account: one ? note.account.id : null,
+      const sent = await act(b, 'admin_send', { id: note.id, kind: note.kind, audience: note.to, city: one ? null : Number(note.city) || null, account: one ? note.account.id : null, ...away(),
         title: one ? null : note.title, body: one ? note.message : note.body }, 'أُرسل الإشعار');
       if (sent) { Object.assign(note, { id: null, account: null, title: '', body: '', message: '' }); drawMain(); }
       return sent;
@@ -293,7 +306,7 @@ document.addEventListener('click', async (e) => {
     if (route.tab === d.go && !route.kind) { drawMain(); loadMain(); scrollTo(0, 0); } else go(d.go);
   } else if (d.filter) { state.filter = d.filter; delete cache.accounts; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('rows').innerHTML = WAIT; loadMain(); }
   else if (d.past) { state.past = d.past === 'yes'; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); loadMain(); }
-  else if (d.kind) { note.kind = d.kind; if (note.kind === 'offer' && note.to === 'one') note.to = 'all'; recount(true); }
+  else if (d.kind) { note.kind = d.kind; if (note.to === 'one' || note.to === 'away') note.to = 'all'; recount(true); }
   else if (d.to) { note.to = d.to; recount(true); }
   else if ('other' in d) { note.account = note.id = null; drawMain(); $('find').focus(); }
   else if (d.choose) { note.account = found.find((a) => a.id === d.choose); note.id = null; drawMain(); }
@@ -323,7 +336,7 @@ async function find(q) {
   try { const rows = q.trim() ? (await call('admin_accounts', { search: q })).slice(0, 5) : []; if ($('find')?.value !== q) return; found = rows; } catch { return toast('تعذّر الاتصال'); }
   $('found').innerHTML = !q.trim() ? '' : list(found, (a) => `<button class="card" data-choose="${a.id}">${face(a)}<span class="txt"><strong>${a.name}</strong><small>${about(a)}</small></span></button>`, 'لا حساب بهذا الوصف');
 }
-document.addEventListener('change', (e) => { if (e.target.id === 'city') { note.city = e.target.value; recount(); } });
+document.addEventListener('change', (e) => { if (e.target.id === 'city' || e.target.id === 'months') { note[e.target.id] = e.target.value; recount(); } });
 document.addEventListener('input', (e) => {
   const { id, value, dataset } = e.target;
   if (dataset.note) { note[dataset.note] = value; note.id = null; $('phone').innerHTML = phone(); $('people').innerHTML = people(cache.notices); }
