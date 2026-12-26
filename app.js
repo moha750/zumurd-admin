@@ -43,6 +43,7 @@ async function call(name, args) {
 }
 const publicUrl = (bucket, path) => `${url}/storage/v1/object/public/${bucket}/${path}`;
 const split = (s) => [s.slice(0, s.indexOf('/')), s.slice(s.indexOf('/') + 1)];
+const photos = (m) => [m.image, ...(m.more ?? [])].filter(Boolean); // حتى ١٠ في الرسالة
 
 // ===== القطع =====
 const GONE = { name: 'حساب محذوف', gone: true };
@@ -146,7 +147,7 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
   p: {
     load: async (id) => {
       const r = await call('admin_report', { report: id });
-      const paths = r?.messages.flatMap((m) => [m.image, m.audio].filter(Boolean)) ?? [];
+      const paths = r?.messages.flatMap((m) => [...photos(m), m.audio].filter(Boolean)) ?? [];
       if (paths.length) { // روابط مؤقتة لما أُبلغ عنه وحده
         const { data } = await db.storage.from('chat').createSignedUrls(paths, 600);
         r.links = Object.fromEntries((data ?? []).filter((x) => x.signedUrl).map((x) => [x.path, esc(x.signedUrl)]));
@@ -160,7 +161,7 @@ ${head('الرائدة')}${person(b.rider)}${head('العميلة')}${person(b.c
     draw: (r) => {
       const t = r.target ?? GONE, by = r.reporter ?? GONE;
       return [`<div><h3>${REASON[r.reason]}</h3><p class="sub">من ${by.name}، ${ago(r.created_at)}</p></div>${head('البلاغ على')}${person(r.target)}
-${r.content ? `${head(CONTENT[r.content.kind][0])}<div class="chat"><p class="t">${r.content.name ? `<small>${r.content.name}</small>` : ''}${r.content.rating ? `<small>${ar(r.content.rating)} من ٥</small>` : ''}${r.content.text ?? ''}${!r.content.image ? '' : r.content.kind === 'door' && !r.door ? 'صورة حُذفت' : `<img src="${r.door ?? publicUrl(...split(r.content.image))}" alt="الصورة المبلّغ عنها">`}</p></div>` : `${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}</small>${m.body ?? ''}${m.image ? (r.links?.[m.image] ? `<img src="${r.links[m.image]}" alt="صورة مرسلة">` : 'صورة حُذفت') : ''}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>`}
+${r.content ? `${head(CONTENT[r.content.kind][0])}<div class="chat"><p class="t">${r.content.name ? `<small>${r.content.name}</small>` : ''}${r.content.rating ? `<small>${ar(r.content.rating)} من ٥</small>` : ''}${r.content.text ?? ''}${!r.content.image ? '' : r.content.kind === 'door' && !r.door ? 'صورة حُذفت' : `<img src="${r.door ?? publicUrl(...split(r.content.image))}" alt="الصورة المبلّغ عنها">`}</p></div>` : `${head('الرسائل المبلّغ عنها')}<div class="chat">${r.messages.map((m) => `<p class="${m.target ? 't' : ''}"><small>${(m.target ? t : by).name}${m.removed ? '، حذفتها' : m.past?.length ? '، عدّلتها' : ''}</small>${m.body ?? ''}${(m.past ?? []).map((x) => `<small>كانت: ${x.body}</small>`).join('')}${photos(m).map((p) => (r.links?.[p] ? `<img src="${r.links[p]}" alt="صورة مرسلة">` : 'صورة حُذفت')).join(' ')}${m.audio ? (r.links?.[m.audio] ? `<audio controls controlslist="nodownload" preload="metadata" src="${r.links[m.audio]}" aria-label="رسالة صوتية"></audio>` : 'رسالة صوتية حُذفت') : ''}</p>`).join('')}</div>`}
 ${r.closed_at ? `<p class="note">أُغلق البلاغ ${ago(r.closed_at)}: ${OUTCOME[r.outcome] ?? 'بلا إيقاف'}.</p>` : `<label class="box check"><input type="checkbox" id="serious" ${r.reason === 'fraud' ? 'checked' : ''}><span><strong>بلاغ جسيم</strong><br><small>تحرّش أو احتيال أو ضرر. يُحفظ ٣ سنوات بدل سنة.</small></span></label>`}
 <p class="sub">يُسجَّل كل فتح لبلاغ، ولا تعرف ${t.name} من أبلغ عنها.</p>`,
       r.closed_at ? '' : `${r.target && !r.target.suspended ? `<button class="btn g" data-suspend>أوقف حساب ${t.name}</button>` : ''}${r.content ? `<button class="btn" data-remove>${CONTENT[r.content.kind][1]}</button>` : ''}<button class="btn" data-close>أغلق البلاغ بلا إيقاف</button>`];
