@@ -9,7 +9,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 h1{font-size:30px;font-weight:800;line-height:1.25}h2{font-size:17px;font-weight:600}h3{font-size:22px;font-weight:700;line-height:1.4}
 small,.sub{font-size:13px;color:var(--sub)}
 svg.i{width:24px;height:24px;flex:none;fill:var(--steel);display:block}
-.app{max-width:1240px;margin:auto;padding:0 20px 110px}
+.app{max-width:1300px;margin:auto;padding:0 20px 110px}
 .logo{height:38px;display:block}
 nav{position:fixed;inset:auto 0 0;background:#fff;display:flex;justify-content:space-around;padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:5;border-top:1px solid var(--line)}
 nav .logo,nav footer{display:none}
@@ -53,7 +53,7 @@ main{padding-top:22px;display:grid;gap:14px;align-content:start}
 .wall{background:linear-gradient(135deg,#fff,var(--pink));border-radius:20px;padding:14px}
 .push{background:rgba(255,255,255,.94);border-radius:18px;padding:12px;display:flex;gap:11px;font-size:14px;line-height:1.55}.push img{width:40px;height:40px;border-radius:10px;flex:none}.push div{flex:1;overflow-wrap:anywhere}.push p{white-space:pre-line}.push small,.push time{font-size:12px;color:var(--sub)}
 .count{display:flex;align-items:center;gap:14px}.count strong{font-size:34px;font-weight:800;line-height:1}.count span{font-weight:600;line-height:1.5}.count small{display:block;font-weight:400}
-.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px;height:50px}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px;height:52px}
 .search:focus-within{border-color:var(--gold)}
 .search input{border:0;outline:0;background:none;flex:1;font-size:16px;height:100%}
 .list.fit{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
@@ -85,7 +85,7 @@ aside[hidden]{display:none}
 .note{background:var(--blush);border-radius:14px;padding:10px 14px;font-size:13px}
 dialog{border:0;padding:0;color:inherit;background:#fff;width:100%;max-width:100%;margin:auto 0 0;border-radius:28px 28px 0 0;max-height:92vh}
 dialog::backdrop{background:rgba(79,85,96,.45)}
-dialog form{padding:24px 22px 28px;display:grid;gap:12px}
+dialog form{padding:24px 22px 28px;display:grid;gap:12px}dialog .card{background:var(--silver)}.field.why textarea{min-height:84px;max-height:240px;line-height:1.7}
 .opts{display:grid;gap:8px}
 .opts label{background:var(--silver);border-radius:14px;padding:11px 16px;font-weight:600;cursor:pointer}
 .opts label:has(:checked){background:var(--blush);box-shadow:inset 0 0 0 1.5px var(--gold)}
@@ -122,3 +122,25 @@ nav footer button{color:var(--price);font-weight:600;min-height:44px;padding:0}
 .out{justify-self:center;color:var(--price);font-weight:600;min-height:44px}
 @media(min-width:900px){.out{display:none}}
 .price{color:var(--price)}
+.msg{align-items:flex-start}.l{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.l strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.l small{white-space:nowrap;flex:none}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:2;margin-block:-3px -4px}.hot .cut{color:var(--ink);font-weight:600}
+.sup aside{overflow:hidden;background:#E9EBEE}
+.ch{background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px 12px;padding:14px 18px}.ch .txt{flex:1}.ch strong{display:block;font-size:18px;font-weight:700;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.acts .btn{padding:0 4px;white-space:nowrap}
+.facts{background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding:10px 0}.facts div{padding:0 18px}.facts div+div{border-inline-start:1px solid var(--line)}.facts strong{display:block;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.th{flex:1;padding:18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.m{max-width:min(66%,520px);border-radius:18px;padding:10px 16px;background:#fff;align-self:flex-start;flex:none;overflow-wrap:anywhere}.m p{white-space:pre-line}.m small{display:block;margin-top:2px}.m.z{background:var(--pink);align-self:flex-end}.m.z small{color:var(--ink)}
+.m audio{display:block;width:300px;max-width:100%;height:44px;margin:4px 0}
+.m img{display:block;width:190px;max-width:100%;border-radius:12px;margin:2px 0 6px}
+.day{align-self:center;font-size:13px;color:var(--sub)}
+.solved{align-self:center;flex:none;background:var(--blush);border-radius:99px;padding:5px 16px;font-size:13px;font-weight:600;display:flex;gap:7px;align-items:center}.solved .i{width:19px;height:19px;fill:var(--price)}
+.write{background:#fff;padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border-top:1px solid var(--line)}.write[hidden]{display:none}
+.write .field{flex:1;padding:12px 14px}.write textarea{max-height:170px;overflow-y:auto;line-height:1.65}.sq{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.write .btn{width:118px;display:flex;align-items:center;justify-content:center;gap:8px}.write .btn .i{width:21px;height:21px;transform:scaleX(-1)}.write .g:enabled .i{fill:#fff}
+.thumbs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.thumbs:empty{display:none}.thumbs span{position:relative}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}
+.thumbs button{position:absolute;inset:-6px auto auto -6px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}.thumbs .i{width:14px;height:14px}
+@media(max-width:480px){nav button{min-width:62px}.ch{padding:12px 14px}.acts{gap:8px}.acts .btn{padding:0;font-size:14px}.write{padding-inline:14px}.write .btn{width:96px}.m{max-width:84%}}
+@media(min-width:900px) and (max-width:1179px){.app.sup.open{grid-template-columns:200px minmax(0,1fr)}.sup main{display:none}}
+@media(min-width:1180px){.app.sup.open{grid-template-columns:200px 350px minmax(0,1fr)}.sup .list{grid-template-columns:minmax(0,1fr)}.sup .ch .back{display:none}}
+.ask{display:grid;gap:12px;padding:16px}.ask strong{display:block;font-weight:700}.ask small{display:block}#bell:empty{display:none}
+.lost{display:block}.lost .link{min-height:44px}

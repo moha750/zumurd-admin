@@ -1,0 +1,10 @@
+# ترويسات Cloudflare Pages. سياسة المحتوى نفسها في index.html، وهنا ما لا تقبله الصفحة من داخلها
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cache-Control: no-cache
